@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>USER BEHAVIOR AND SYSTEM MONITORING SOFTWARE</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #10141d;
+      --surface: #161c26;
+      --surface2: #20293a;
+      --surface3: #273247;
+      --accent: #00e5c9;
+      --accent2: #1b75d0;
+      --yellow: #facc15;
+      --purple: #c084fc;
+      --orange: #ff9f1c;
+      --green: #00e676;
+      --red: #ff3b30;
+      --cyan: #33ccff;
+      --text: #e4ebf5;
+      --dim: #889bb0;
+      --border: #222c3d;
+      --neon-red: #ff3366;
+      --neon-blue: #33ccff;
+      --neon-yellow: #ffcc00;
+      --glass-bg: rgba(22, 28, 38, 0.8);
+      --glass-border: rgba(34, 44, 61, 0.7);
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh
+    }
+
+    pre,
+    code,
+    table,
+    input,
+    select,
+    button,
+    .time,
+    .stat-val,
+    .bar-val,
+    .bar-pct {
+      font-family: 'JetBrains Mono', monospace
+    }
+
+    /* ── Cyber SIEM Styling ── */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-threat-high {
+      background: #450a0a;
+      color: var(--neon-red);
+      border: 1px solid var(--neon-red);
+    }
+
+    .badge-threat-medium {
+      background: #452a0a;
+      color: var(--orange);
+      border: 1px solid var(--orange);
+    }
+
+    .badge-threat-low {
+      background: #3a3a0a;
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+    }
+
+    #threat-alarm-banner {
+      display: none;
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      background: rgba(255, 51, 102, 0.95);
+      color: #fff;
+      border-left: 5px solid #fff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      box-shadow: 0 0 25px rgba(255, 51, 102, 0.6);
+      z-index: 999;
+      font-size: 12px;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1), pulseAlert 1.5s infinite;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1
+      }
+    }
+
+    @keyframes pulseAlert {
+
+      0%,
+      100% {
+        box-shadow: 0 0 20px rgba(255, 51, 102, 0.6)
+      }
+
+      50% {
+        box-shadow: 0 0 35px rgba(255, 51, 102, 0.9)
+      }
+    }
+
+    /* ── Login ── */
+    #login-page {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #1b2435 0%, #10141d 70%)
+    }
+
+    .login-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px;
+      width: 380px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      border-top: 3px solid var(--accent)
+    }
+
+    .login-box h1 {
+      color: var(--accent);
+      font-size: 24px;
+      letter-spacing: 4px;
+      margin-bottom: 6px;
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(0, 229, 201, 0.3)
+    }
+
+    .login-box p {
+      color: var(--dim);
+      font-size: 11px;
+      margin-bottom: 28px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px
+    }
+
+    .field {
+      margin-bottom: 20px
+    }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      color: var(--dim);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: bold
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 13px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(0, 229, 201, 0.2)
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s
+    }
+
+    .btn:hover {
+      opacity: .9;
+      transform: translateY(-1px)
+    }
+
+    .btn-primary {
+      background: var(--accent2);
+      color: #fff
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #10141d;
+      box-shadow: 0 4px 14px rgba(0, 229, 201, 0.25)
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 11px;
+      border-radius: 6px
+    }
+
+    .btn-warn {
+      background: var(--orange);
+      color: #10141d
+    }
+
+    .error-msg {
+      color: var(--red);
+      font-size: 12px;
+      margin-top: 8px
+    }
+
+    /* ── App shell ── */
+    #app {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px
+    }
+
+    .logo {
+      color: var(--accent);
+      font-size: 18px;
+      letter-spacing: 3px;
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(0, 229, 201, 0.3)
+    }
+
+    .role-badge {
+      background: var(--surface2);
+      color: var(--dim);
+      font-size: 10px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: bold;
+      letter-spacing: 1px
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--dim)
+    }
+
+    .user-info {
+      color: var(--cyan);
+      font-weight: bold
+    }
+
+    /* ── Sidebar + content ── */
+    .main {
+      display: flex;
+      flex: 1
+    }
+
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      flex-shrink: 0
+    }
+
+    .nav-item {
+      padding: 12px 24px;
+      font-size: 12px;
+      color: var(--dim);
+      cursor: pointer;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 4px solid transparent;
+      font-weight: 500
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      background: var(--surface2)
+    }
+
+    .nav-item.active {
+      color: #fff;
+      border-left-color: var(--orange);
+      background: var(--surface2);
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.2)
+    }
+
+    .nav-section {
+      font-size: 10px;
+      color: var(--dim);
+      padding: 20px 24px 8px;
+      opacity: .5;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: bold
+    }
+
+    .content {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+      background: radial-gradient(circle at 10% 10%, #151b29 0%, #10141d 80%)
+    }
+
+    /* ── Cards ── */
+    .page {
+      display: none
+    }
+
+    .page.active {
+      display: block
+    }
+
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 24px;
+      min-width: 160px;
+      flex: 1;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px)
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: bold
+    }
+
+    .stat-val {
+      font-size: 28px;
+      font-weight: bold;
+      margin-top: 6px;
+      letter-spacing: -0.5px
+    }
+
+    .stat-sub {
+      font-size: 10px;
+      color: var(--dim);
+      margin-top: 4px;
+      letter-spacing: 0.5px
+    }
+
+    .section-title {
+      font-size: 11px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      margin-bottom: 16px;
+      font-weight: bold
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 32px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3)
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px
+    }
+
+    thead th {
+      background: #151c27;
+      color: var(--accent);
+      padding: 14px 18px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      white-space: nowrap;
+      border-bottom: 2px solid var(--border);
+      font-weight: bold
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: all 0.15s;
+      border-left: 3px solid transparent
+    }
+
+    tbody tr:hover {
+      background: var(--surface2);
+      border-left-color: var(--accent)
+    }
+
+    td {
+      padding: 12px 18px;
+      vertical-align: middle
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px
+    }
+
+    .badge-work {
+      background: #0e2a1a;
+      color: #4af0c4
+    }
+
+    .badge-browser {
+      background: #0e1a38;
+      color: #33ccff
+    }
+
+    .badge-system {
+      background: #2a2200;
+      color: #facc15
+    }
+
+    .badge-entertainment {
+      background: #3a1a00;
+      color: #fb923c
+    }
+
+    .badge-other {
+      background: #1a1a2a;
+      color: #9ca3af
+    }
+
+    .badge-admin {
+      background: #2a1a3a;
+      color: #c084fc
+    }
+
+    .badge-user {
+      background: #0e1a38;
+      color: #67e8f9
+    }
+
+    .badge-blocked {
+      background: #3a1010;
+      color: #ff3b30;
+      border: 1px solid #ff3b30
+    }
+
+    .badge-active {
+      background: #0e2a1a;
+      color: #4af0c4
+    }
+
+    .badge-online {
+      background: #0c2e24;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .badge-offline {
+      background: #1c2330;
+      color: var(--dim);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Bar chart ── */
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12px
+    }
+
+    .bar-label {
+      width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--dim);
+      font-weight: 500
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 12px;
+      background: #17202e;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border)
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      box-shadow: 0 0 8px rgba(0, 229, 201, 0.3)
+    }
+
+    .bar-val {
+      width: 80px;
+      text-align: right;
+      color: var(--orange);
+      font-weight: bold;
+      font-size: 12px
+    }
+
+    .bar-pct {
+      width: 42px;
+      text-align: right;
+      color: var(--dim);
+      font-size: 11px
+    }
+
+    /* ── Filters ── */
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .filters input,
+    .filters select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      font-size: 12px;
+      border-radius: 8px;
+      outline: none
+    }
+
+    .filters input {
+      width: 260px
+    }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 15, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center
+    }
+
+    .modal-bg.show {
+      display: flex
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6)
+    }
+
+    .modal h2 {
+      color: var(--accent);
+      font-size: 16px;
+      letter-spacing: 3px;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(0, 229, 201, 0.25)
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 24px
+    }
+
+    /* ── Screenshots grid ── */
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s
+    }
+
+    .shot-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent)
+    }
+
+    .shot-card img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      display: block;
+      background: var(--surface2)
+    }
+
+    .shot-info {
+      padding: 12px;
+      font-size: 11px
+    }
+
+    .shot-app {
+      font-weight: bold;
+      color: var(--accent);
+      font-size: 12px
+    }
+
+    .shot-time {
+      color: var(--dim);
+      margin-top: 4px
+    }
+
+    /* ── Live dot ── */
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      animation: pulse 1.4s infinite
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
+
+    .live-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border-radius: 8px;
+      border: 1px solid var(--border)
+    }
+
+    /* ── Productivity ring ── */
+    .prod-section {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 24px;
+      flex-wrap: wrap
+    }
+
+    .prod-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      flex: 1;
+      min-width: 260px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3)
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIEM Threat Alarm Banner -->
+  <div id="threat-alarm-banner">
+    <span style="font-size:18px;">🚨</span>
+    <div>
+      <strong style="display:block; letter-spacing:1px; font-weight:bold;">SECURITY ALERT</strong>
+      <span id="threat-alarm-desc" style="opacity:0.9;">Suspicious user activity logged</span>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="login-page">
+    <div class="login-box">
+      <h1>◈ MONITOR</h1>
+      <p>User Behaviour & System Monitor</p>
+      <div class="field"><label>Username</label><input id="l-user" type="text" placeholder="user-ID"></div>
+      <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="passwd••••••••"></div>
+      <button class="btn btn-accent" style="width:100%" onclick="login()">LOGIN</button>
+      <div class="error-msg" id="login-err"></div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="logo">◈ MONITOR SYSTEM</span>
+        <span class="role-badge" id="role-badge">USER</span>
+      </div>
+      <div class="topbar-right">
+        <span class="live-dot"></span>
+        <span>Live</span>
+        <span class="user-info" id="topbar-user">—</span>
+        <button class="btn btn-sm" onclick="logout()"
+          style="background:var(--surface2);color:var(--dim)">Logout</button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="sidebar" id="sidebar"></div>
+      <div class="content">
+
+        <!-- ═══ ADMIN PAGES ═══ -->
+
+        <!-- Overview -->
+        <div class="page" id="page-overview">
+          <div class="section-title">Overview Telemetry & SIEM operations</div>
+          <div class="cards-row" id="overview-cards"></div>
+
+          <!-- Visual Analytics Layout Grid -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
+            <!-- Category Doughnut Chart -->
+            <div class="glass-panel"
+              style="display:flex; flex-direction:column; justify-content:space-between; height: 360px;">
+              <div class="section-title" style="margin-bottom:12px;">Active Category Distribution</div>
+              <div
+                style="flex:1; display:flex; align-items:center; justify-content:center; max-height:270px; position:relative;">
+                <canvas id="category-doughnut-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Live Activity Feed -->
+            <div class="glass-panel" style="display:flex; flex-direction:column; height: 360px;">
+              <div class="section-title" style="margin-bottom:12px;">Live Activity Feed console</div>
+              <div id="live-feed"
+                style="flex:1; overflow-y:auto; font-family:'JetBrains Mono',monospace; font-size:11px;"></div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:24px; margin-bottom:24px;">
+            <!-- Network Telemetry Line Chart -->
+            <div class="glass-panel" style="height: 320px; display:flex; flex-direction:column;">
+              <div class="section-title" style="margin-bottom:12px;">Syslog Net & SIEM Transaction Sparkline</div>
+              <div style="flex:1; position:relative; max-height:230px;">
+                <canvas id="network-sparkline-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Hourly Activity Heatmap Grid -->
+            <div class="glass-panel"
+              style="height: 320px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div class="section-title" style="margin-bottom:12px;">24-Hour Activity Density Heatmap</div>
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+                <div id="hourly-heatmap-grid"
+                  style="display:grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom:12px;">
+                  <!-- Hourly blocks generated dynamically -->
+                </div>
+                <div
+                  style="display:flex; justify-content:space-between; font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; margin-top:8px;">
+                  <span>00:00 - 05:59</span>
+                  <span>06:00 - 11:59</span>
+                  <span>12:00 - 17:59</span>
+                  <span>18:00 - 23:59</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: Top applications -->
+          <div class="glass-panel" style="margin-bottom:24px;">
+            <div class="section-title">Top applications usage (all monitored users)</div>
+            <div id="top-apps-bars"></div>
+          </div>
+        </div>
+
+        <!-- Users -->
+        <div class="page" id="page-users">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div class="section-title" style="margin:0">User Management</div>
+            <button class="btn btn-accent btn-sm" onclick="showAddUser()">+ Add User</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Username</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Job Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Activity (all users) -->
+        <div class="page" id="page-activity">
+          <div class="section-title">All User Activity</div>
+          <div class="filters">
+            <input type="text" id="act-search" placeholder="🔍 Filter app / user / title..." oninput="renderActivity()">
+            <select id="act-cat" onchange="renderActivity()">
+              <option value="">All Categories</option>
+            </select>
+            <select id="act-user" onchange="renderActivity()">
+              <option value="">All Users</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>Application</th>
+                  <th>Category</th>
+                  <th>Window Title</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="activity-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Permissions -->
+        <div class="page" id="page-permissions">
+          <div class="section-title">Role Permissions</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Job Role</th>
+                  <th>Allowed Categories</th>
+                  <th>Blocked Apps</th>
+                  <th>Blocked Categories</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="perm-tbody"></tbody>
+            </table>
+          </div>
+          <button class="btn btn-accent btn-sm" onclick="showEditPerm()">+ Add / Edit Permission</button>
+        </div>
+
+        <!-- Block Rules -->
+        <div class="page" id="page-blocks">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div class="section-title" style="margin:0">Block Rules</div>
+            <button class="btn btn-danger btn-sm" onclick="showAddBlock()">+ Add Block Rule</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Target User</th>
+                  <th>Blocked App</th>
+                  <th>Blocked Category</th>
+                  <th>Reason</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="blocks-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Threats & SIEM Control Center -->
+        <div class="page" id="page-siem">
+          <div class="section-title" style="color:var(--neon-red); text-shadow: 0 0 10px rgba(255,51,102,0.3);">SIEM &
+            Security Threat Console</div>
+
+          <!-- Threat Metrics Panel -->
+          <div class="cards-row" style="margin-bottom:20px;">
+            <div class="stat-card" style="border-color:var(--neon-red); background:rgba(239,68,68,0.03);">
+              <div class="stat-label" style="color:var(--neon-red);">Active Threats</div>
+              <div class="stat-val" id="threats-active-count" style="color:var(--neon-red);">0</div>
+              <div class="stat-sub">unresolved warnings</div>
+            </div>
+            <div class="stat-card" style="border-color:var(--orange); background:rgba(251,146,60,0.03);">
+              <div class="stat-label" style="color:var(--orange);">Medium Severity</div>
+              <div class="stat-val" id="threats-med-count" style="color:var(--orange);">0</div>
+              <div class="stat-sub">compliance flags</div>
+            </div>
+            <div class="stat-card" style="border-color:var(--neon-blue); background:rgba(51,204,255,0.03);">
+              <div class="stat-label" style="color:var(--neon-blue);">Syslog & CEF Integrations</div>
+              <div class="stat-val" style="color:var(--neon-blue); font-size:18px; margin-top:12px;">ACTIVE</div>
+              <div class="stat-sub">syslog log forwarder</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:20px;">
+            <!-- Left: Real-time Threat Log -->
+            <div>
+              <div class="section-title">Live Security Threat Log</div>
+              <div class="table-wrap" style="max-height: 400px; overflow-y: auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Severity</th>
+                      <th>Time</th>
+                      <th>User</th>
+                      <th>Incident Type</th>
+                      <th>Incident Details</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="threats-tbody">
+                    <tr>
+                      <td colspan="6" style="text-align:center; color:var(--dim); padding:20px;">Scanning for threats...
+                        No anomalies detected.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: SIEM / Webhook Configuration -->
+            <div>
+              <div class="section-title">Enterprise SIEM Settings</div>
+              <div class="glass-panel" style="margin-bottom:20px;">
+                <div class="field">
+                  <label>SIEM Webhook URL</label>
+                  <input id="siem-webhook" type="text" placeholder="https://siem-collector.company.internal/webhook">
+                </div>
+                <div class="field">
+                  <label>Export Log Format</label>
+                  <select id="siem-format">
+                    <option value="CEF">Common Event Format (CEF)</option>
+                    <option value="SYSLOG">Syslog RFC 5424</option>
+                    <option value="JSON">Standard JSON Payload</option>
+                  </select>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                  <span
+                    style="font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:1px;">Real-Time
+                    Forwarding</span>
+                  <input id="siem-active" type="checkbox" style="width:20px; height:20px; cursor:pointer;">
+                </div>
+                <button class="btn btn-accent" style="width:100%;" onclick="saveSiemConfig()">Apply SIEM Config</button>
+              </div>
+
+              <!-- Export logs tool -->
+              <div class="section-title">Log Exporter Utility</div>
+              <div class="glass-panel">
+                <p style="color:var(--dim); font-size:11px; margin-bottom:14px; line-height:1.5;">Export raw security
+                  audit logs in standardized enterprise formats directly into Splunk, IBM QRadar, or Elastic.</p>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-primary btn-sm" onclick="exportSiemLogs('CEF')">Export CEF</button>
+                  <button class="btn btn-warn btn-sm" onclick="exportSiemLogs('Syslog')">Export Syslog</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ USER PAGES ═══ -->
+
+        <!-- My Dashboard -->
+        <div class="page" id="page-dashboard">
+          <div class="section-title">My Activity Dashboard</div>
+          <div class="cards-row" id="dash-cards"></div>
+          <div class="prod-section">
+            <div class="prod-card">
+              <div class="section-title">Time by Category</div>
+              <div id="dash-cat-bars"></div>
+            </div>
+            <div class="prod-card">
+              <div class="section-title">Top Apps</div>
+              <div id="dash-app-bars"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Activity -->
+        <div class="page" id="page-my-activity">
+          <div class="section-title">My Activity Log</div>
+          <div class="filters">
+            <input type="text" id="my-search" placeholder="🔍 Filter..." oninput="renderMyActivity()">
+            <select id="my-cat" onchange="renderMyActivity()">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Application</th>
+                  <th>Category</th>
+                  <th>Window Title</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="my-activity-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- My Screenshots -->
+        <div class="page" id="page-screenshots">
+          <div class="section-title">My Screenshots</div>
+          <div class="shots-grid" id="shots-grid"></div>
+          <div id="no-shots" style="color:var(--dim);font-size:13px;display:none">No screenshots captured yet.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODALS ── -->
+  <div class="modal-bg" id="modal-add-user">
+    <div class="modal">
+      <h2>Add New User</h2>
+      <div class="field"><label>Username</label><input id="nu-username" type="text"></div>
+      <div class="field"><label>Email</label><input id="nu-email" type="email"></div>
+      <div class="field"><label>Password</label><input id="nu-password" type="password"></div>
+      <div class="field"><label>Role</label>
+        <select id="nu-role">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="field"><label>Job Role</label>
+        <select id="nu-jobrole">
+          <option>General</option>
+          <option>Developer</option>
+          <option>HR</option>
+          <option>Manager</option>
+        </select>
+      </div>
+      <div class="error-msg" id="add-user-err" style="margin-bottom:8px;min-height:18px"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modal-add-user')">Cancel</button>
+        <button class="btn btn-accent" id="add-user-btn" onclick="addUser()">Create User</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-add-block">
+    <div class="modal">
+      <h2>Add Block Rule</h2>
+      <div class="field"><label>Target User (leave blank = all users)</label>
+        <select id="bl-user">
+          <option value="">All Users</option>
+        </select>
+      </div>
+      <div class="field"><label>Block App (exact name e.g. chrome.exe)</label>
+        <input id="bl-app" type="text" placeholder="chrome.exe">
+      </div>
+      <div class="field"><label>Block Category</label>
+        <select id="bl-cat">
+          <option value="">None</option>
+          <option>Work</option>
+          <option>Browser</option>
+          <option>Entertainment</option>
+          <option>System</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Reason</label>
+        <input id="bl-reason" type="text" placeholder="Not allowed during work hours">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modal-add-block')">Cancel</button>
+        <button class="btn btn-danger" onclick="addBlock()">Block</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-perm">
+    <div class="modal">
+      <h2>Edit Role Permission</h2>
+      <div class="field"><label>Job Role</label>
+        <select id="perm-role">
+          <option>General</option>
+          <option>Developer</option>
+          <option>HR</option>
+          <option>Manager</option>
+        </select>
+      </div>
+      <div class="field"><label>Allowed Categories (comma-separated)</label>
+        <input id="perm-allowed-cats" type="text" placeholder="Work,System">
+      </div>
+      <div class="field"><label>Blocked Categories (comma-separated)</label>
+        <input id="perm-blocked-cats" type="text" placeholder="Entertainment">
+      </div>
+      <div class="field"><label>Blocked Apps (comma-separated)</label>
+        <input id="perm-blocked-apps" type="text" placeholder="steam.exe,Spotify.exe">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modal-perm')">Cancel</button>
+        <button class="btn btn-accent" onclick="savePerm()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-report">
+    <div class="modal" style="width:720px; max-width:95%;">
+      <h2
+        style="color:var(--accent); letter-spacing:2px; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+        <span>◈ USER BEHAVIOR REPORT</span>
+      </h2>
+      <p style="color:var(--dim); font-size:11px; margin-bottom:20px; text-transform:uppercase;" id="report-title-desc">
+        Generate analysis report</p>
+
+      <div style="display:flex; gap:12px; align-items:flex-end; margin-bottom:20px;">
+        <div style="flex:1;">
+          <label
+            style="display:block; font-size:11px; color:var(--dim); margin-bottom:6px; text-transform:uppercase; letter-spacing:1px;">Select
+            Activity Date</label>
+          <input id="rep-date" type="date"
+            style="width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px 12px; font-family:monospace; font-size:13px; border-radius:6px; outline:none;">
+        </div>
+        <button class="btn btn-accent" style="height:40px; padding:0 24px;" onclick="generateReport()">GENERATE</button>
+      </div>
+
+      <!-- CLASSIC PREVIEW AREA -->
+      <div id="report-preview-container"
+        style="display:none; margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
+        <label
+          style="display:block; font-size:11px; color:var(--dim); margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Classic
+          Behavior Report Preview</label>
+
+        <div id="report-classic-paper"
+          style="background:#ffffff; color:#1e293b; border-radius:8px; padding:32px; font-family:'Space Grotesk', sans-serif; border:1px solid #e2e8f0; line-height:1.5; max-height:480px; overflow-y:auto; box-shadow: 0 10px 25px rgba(0,0,0,0.35);">
+          <!-- Header -->
+          <div
+            style="border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h3
+                style="font-size: 16px; font-weight: 700; color: #0f172a; letter-spacing: 1px; margin: 0; text-transform: uppercase;">
+                User Behavior & Compliance Report</h3>
+              <p
+                style="font-size: 9px; color: #64748b; margin: 2px 0 0 0; text-transform: uppercase; font-family: monospace;">
+                Security Audit Log System • Classified</p>
+            </div>
+            <div style="text-align: right;">
+              <span id="rep-classic-score-badge"
+                style="font-family:'JetBrains Mono', monospace; font-size: 18px; font-weight: 800; padding: 4px 12px; border-radius: 6px; display: inline-block;">85/100</span>
+              <p
+                style="font-size: 8px; color: #64748b; margin: 4px 0 0 0; text-transform: uppercase; font-weight: bold; letter-spacing:0.5px;">
+                Productivity Index</p>
+            </div>
+          </div>
+
+          <!-- Metadata Grid -->
+          <div
+            style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; padding: 12px; background: #f8fafc; border-radius: 6px; border: 1px solid #f1f5f9; font-size: 11px; color: #334155;">
+            <div>
+              <p style="margin: 3px 0;"><strong>Employee:</strong> <span id="rep-classic-name"
+                  style="color:#0f172a; font-weight:bold;">—</span></p>
+              <p style="margin: 3px 0;"><strong>Assigned Role:</strong> <span id="rep-classic-role"
+                  style="color:#0f172a;">—</span></p>
+            </div>
+            <div>
+              <p style="margin: 3px 0;"><strong>Activity Date:</strong> <span id="rep-classic-date"
+                  style="color:#0f172a; font-family:monospace;">—</span></p>
+              <p style="margin: 3px 0;"><strong>Total Time Tracked:</strong> <span id="rep-classic-total"
+                  style="color:#0f172a; font-weight:bold; font-family:monospace;">—</span></p>
+            </div>
+          </div>
+
+          <!-- 2 Column Chart & Summary -->
+          <div
+            style="display: flex; gap: 24px; margin-bottom: 24px; align-items: center; justify-content: space-between;">
+            <!-- Pie Chart Canvas -->
+            <div
+              style="flex: 1; max-width: 170px; display: flex; align-items: center; justify-content: center; position: relative; height: 170px;">
+              <canvas id="report-pie-chart" style="width: 170px !important; height: 170px !important;"></canvas>
+            </div>
+
+            <!-- Behavior Summary -->
+            <div style="flex: 1.5; font-size: 11px; color: #334155;">
+              <h4
+                style="font-size: 10px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 0.5px;">
+                Executive Behavior Summary</h4>
+              <p id="rep-classic-summary" style="margin: 0; line-height: 1.5; text-align: justify;">—</p>
+            </div>
+          </div>
+
+          <!-- Top Apps Table -->
+          <div style="margin-bottom: 24px;">
+            <h4
+              style="font-size: 10px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 0.5px;">
+              Top Applications Utilized</h4>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px; text-align: left; color: #334155;">
+              <thead>
+                <tr style="border-bottom: 1px solid #94a3b8;">
+                  <th style="padding: 6px 8px; color: #0f172a; font-weight: bold;">Application Image Name</th>
+                  <th style="padding: 6px 8px; color: #0f172a; font-weight: bold; text-align: right;">Total Duration
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="rep-classic-apps-tbody">
+                <!-- Apps rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Suspicious Flags -->
+          <div style="margin-bottom: 24px;">
+            <h4
+              style="font-size: 10px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 0.5px;">
+              Compliance Anomalies & Flags</h4>
+            <ul id="rep-classic-flags-list"
+              style="margin: 0; padding-left: 18px; font-size: 10px; color: #dc2626; line-height: 1.5;">
+              <!-- Flags list -->
+            </ul>
+          </div>
+
+          <!-- Recommendations -->
+          <div>
+            <h4
+              style="font-size: 10px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 0.5px;">
+              Administrative Recommendations</h4>
+            <ul id="rep-classic-recs-list"
+              style="margin: 0; padding-left: 18px; font-size: 10px; color: #1e293b; line-height: 1.5;">
+              <!-- Recs list -->
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions"
+        style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px; display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-sm" onclick="closeModal('modal-report')"
+          style="background:var(--surface2); color:var(--dim)">CLOSE</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="btn-download-pdf"
+            style="display:none; background:#0f172a; color:#ffffff; font-weight:bold;" onclick="downloadClassicPDF()">↓
+            Download PDF</button>
+          <button class="btn btn-sm btn-accent" id="btn-download-json" style="display:none;"
+            onclick="downloadRawJSON()">{} Download JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    const API = "";
+    let TOKEN = null, ME = null;
+    let allActivity = [], allUsers = [], allEvents = [];
+    let socket = null;
+    let categoryDoughnutChart = null;
+    let networkSparklineChart = null;
+    let networkInterval = null;
+
+    // ── Auth ──────────────────────────────────────────────────────────────────────
+    async function api(method, path, body) {
+      const res = await fetch(API + path, {
+        method, headers: {
+          "Content-Type": "application/json",
+          ...(TOKEN ? { "Authorization": "Bearer " + TOKEN } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json();
+      if (!res.ok) throw data;
+      return data;
+    }
+
+    async function login() {
+      document.getElementById("login-err").textContent = "";
+      try {
+        const d = await api("POST", "/api/auth/login", {
+          username: document.getElementById("l-user").value,
+          password: document.getElementById("l-pass").value,
+        });
+        TOKEN = d.token;
+        ME = d.user;
+        localStorage.setItem("token", TOKEN);
+        startApp();
+      } catch (e) {
+        document.getElementById("login-err").textContent = e.error || "Login failed";
+      }
+    }
+
+    function logout() {
+      TOKEN = null; ME = null;
+      localStorage.removeItem("token");
+      document.getElementById("app").style.display = "none";
+      document.getElementById("login-page").style.display = "flex";
+      if (socket) socket.disconnect();
+    }
+
+    // ── App init ──────────────────────────────────────────────────────────────────
+    async function startApp() {
+      document.getElementById("login-page").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+      document.getElementById("topbar-user").textContent = ME.username;
+      document.getElementById("role-badge").textContent = ME.role.toUpperCase() + " / " + ME.job_role;
+
+      buildSidebar();
+      if (ME.role === "admin") {
+        showPage("overview");
+        await loadAdmin();
+        connectSocket();
+      } else {
+        showPage("dashboard");
+        await loadUserDash();
+      }
+    }
+
+    function buildSidebar() {
+      const el = document.getElementById("sidebar");
+      if (ME.role === "admin") {
+        el.innerHTML = `
+      <div class="nav-section">Admin</div>
+      <div class="nav-item active" onclick="showPage('overview')">Overview</div>
+      <div class="nav-item" onclick="showPage('users')">Users</div>
+      <div class="nav-item" onclick="showPage('activity')">All Activity</div>
+      <div class="nav-item" onclick="showPage('permissions')">Permissions</div>
+      <div class="nav-item" onclick="showPage('blocks')">Block Rules</div>
+      <div class="nav-item" onclick="showPage('siem')" style="color:var(--neon-red); font-weight:bold;">SIEM & Alerts</div>`;
+      } else {
+        el.innerHTML = `
+      <div class="nav-section">My Account</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">Dashboard</div>
+      <div class="nav-item" onclick="showPage('my-activity')">My Activity</div>
+      <div class="nav-item" onclick="showPage('screenshots')">Screenshots</div>`;
+      }
+    }
+
+    function showPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(n => {
+        if (n.textContent.toLowerCase().includes(name.replace("-", " "))) n.classList.add("active");
+      });
+      // Lazy load on tab switch
+      if (name === "overview") loadAdmin();
+      if (name === "activity") renderActivity();
+      if (name === "users") renderUsers();
+      if (name === "permissions") loadPermissions();
+      if (name === "blocks") loadBlocks();
+      if (name === "siem") loadSiemAndThreats();
+      if (name === "my-activity") renderMyActivity();
+      if (name === "screenshots") loadScreenshots();
+    }
+
+    // ── Admin data ────────────────────────────────────────────────────────────────
+    async function loadAdmin() {
+      const [stats, users, activity] = await Promise.all([
+        api("GET", "/api/admin/stats"),
+        api("GET", "/api/admin/users"),
+        api("GET", "/api/admin/activity?limit=300"),
+      ]);
+      allUsers = users;
+      allActivity = activity;
+
+      // Overview cards
+      const ACCENT2 = "#3a7bd5", YELLOW = "#facc15", PURPLE = "#c084fc", RED = "#f87171", TEAL = "#4af0c4";
+      document.getElementById("overview-cards").innerHTML = [
+        ["Total Users", stats.total_users, "registered", TEAL],
+        ["Active", stats.active_users, "not blocked", ACCENT2],
+        ["Blocked", stats.blocked_users, "users", RED],
+        ["Total Sessions", stats.total_sessions, "monitoring sessions", YELLOW],
+        ["Total Events", stats.total_events, "window switches", PURPLE],
+      ].map(([l, v, s, c]) => `<div class="stat-card" style="border-color:${c}44">
+    <div class="stat-label" style="color:${c}">${l}</div>
+    <div class="stat-val" style="color:${c}">${v}</div>
+    <div class="stat-sub">${s}</div>
+  </div>`).join("");
+
+      // Top apps bar
+      const appTotals = {};
+      allActivity.forEach(e => { appTotals[e.app] = (appTotals[e.app] || 0) + e.duration_sec; });
+      renderBars("top-apps-bars", appTotals, "#3a7bd5");
+
+      renderUsers();
+      renderActivity();
+      renderFeed([]);
+      initOverviewCharts();
+      renderActivityHeatmap();
+    }
+
+    function initOverviewCharts() {
+      // 1. ── Category Share Doughnut Chart ──
+      const catDurations = { "Work": 0, "Browser": 0, "Entertainment": 0, "System": 0, "Other": 0 };
+      allActivity.forEach(e => {
+        const cat = e.category || "Other";
+        const duration = Number(e.duration_sec) || 0;
+        if (catDurations[cat] !== undefined) {
+          catDurations[cat] += duration;
+        } else {
+          catDurations["Other"] += duration;
+        }
+      });
+
+      const ctxDoughnut = document.getElementById("category-doughnut-chart")?.getContext("2d");
+      if (ctxDoughnut) {
+        if (categoryDoughnutChart) {
+          categoryDoughnutChart.destroy();
+        }
+        categoryDoughnutChart = new Chart(ctxDoughnut, {
+          type: "doughnut",
+          data: {
+            labels: Object.keys(catDurations),
+            datasets: [{
+              data: Object.values(catDurations),
+              backgroundColor: ["#00e5c9", "#1b75d0", "#ff9f1c", "#facc15", "#889bb0"],
+              borderColor: "#161c26",
+              borderWidth: 2,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "right",
+                labels: {
+                  color: "#e4ebf5",
+                  font: {
+                    family: "Space Grotesk",
+                    size: 11
+                  },
+                  boxWidth: 12,
+                  padding: 15
+                }
+              },
+              tooltip: {
+                backgroundColor: "#20293a",
+                titleColor: "#00e5c9",
+                bodyColor: "#e4ebf5",
+                borderColor: "#222c3d",
+                borderWidth: 1,
+                callbacks: {
+                  label: function (context) {
+                    const val = context.raw;
+                    return ` ${context.label}: ${fmtDur(val)}`;
+                  }
+                }
+              }
+            },
+            cutout: "65%"
+          }
+        });
+      }
+
+      // 2. ── Syslog Net & SIEM Transaction Sparkline ──
+      const ctxSparkline = document.getElementById("network-sparkline-chart")?.getContext("2d");
+      if (ctxSparkline && !networkSparklineChart) {
+        // Generate 20 historical data points
+        const dataPoints = [];
+        const labels = [];
+        for (let i = 19; i >= 0; i--) {
+          dataPoints.push(Math.floor(Math.random() * 40) + 15);
+          labels.push(""); // empty labels for sparkline aesthetic
+        }
+
+        // Create gradient fill
+        const gradient = ctxSparkline.createLinearGradient(0, 0, 0, 180);
+        gradient.addColorStop(0, "rgba(0, 229, 201, 0.35)");
+        gradient.addColorStop(1, "rgba(0, 229, 201, 0)");
+
+        networkSparklineChart = new Chart(ctxSparkline, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [{
+              label: "Transactions / sec",
+              data: dataPoints,
+              borderColor: "#00e5c9",
+              borderWidth: 2,
+              backgroundColor: gradient,
+              fill: true,
+              tension: 0.4,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              pointHoverBackgroundColor: "#00e5c9",
+              pointHoverBorderColor: "#fff",
+              pointHoverBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                display: false
+              },
+              y: {
+                grid: {
+                  color: "rgba(34, 44, 61, 0.4)",
+                  drawBorder: false
+                },
+                ticks: {
+                  color: "#889bb0",
+                  font: {
+                    family: "JetBrains Mono",
+                    size: 9
+                  },
+                  stepSize: 20
+                },
+                min: 0,
+                max: 80
+              }
+            },
+            plugins: {
+              legend: {
+                display: false
+              },
+              tooltip: {
+                backgroundColor: "#20293a",
+                titleColor: "#00e5c9",
+                bodyColor: "#e4ebf5",
+                borderColor: "#222c3d",
+                borderWidth: 1,
+                callbacks: {
+                  label: function (context) {
+                    return ` ${context.raw} tx/sec`;
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        // Recreate the simulation loop
+        if (networkInterval) clearInterval(networkInterval);
+        networkInterval = setInterval(() => {
+          if (networkSparklineChart && document.getElementById("page-overview").classList.contains("active")) {
+            const data = networkSparklineChart.data.datasets[0].data;
+            data.shift();
+
+            const baseTx = Math.floor(Math.random() * 30) + 15;
+            // Spike based on unresolved alerts
+            const alertCount = allThreats ? allThreats.filter(t => !t.resolved).length : 0;
+            const spike = alertCount * 8;
+            const newTx = Math.min(80, baseTx + spike);
+
+            data.push(newTx);
+            networkSparklineChart.update("none");
+          }
+        }, 1500);
+      }
+    }
+
+    function renderActivityHeatmap() {
+      const grid = document.getElementById("hourly-heatmap-grid");
+      if (!grid) return;
+
+      // Initialize hourly total durations
+      const hourlyDuration = Array(24).fill(0);
+      const hourlyCount = Array(24).fill(0);
+
+      allActivity.forEach(e => {
+        const date = new Date(e.timestamp);
+        const hour = date.getHours();
+        if (hour >= 0 && hour < 24) {
+          hourlyDuration[hour] += Number(e.duration_sec) || 0;
+          hourlyCount[hour]++;
+        }
+      });
+
+      const maxDuration = Math.max(...hourlyDuration) || 1;
+
+      let html = "";
+      for (let hour = 0; hour < 24; hour++) {
+        const dur = hourlyDuration[hour];
+        const count = hourlyCount[hour];
+        const pct = dur / maxDuration;
+
+        let opacity = 0.05;
+        let borderStyle = "border: 1px solid var(--border);";
+        let glowStyle = "";
+        let bgStyle = "background: rgba(34, 44, 61, 0.2);";
+
+        if (dur > 0) {
+          opacity = 0.2 + (pct * 0.8);
+          bgStyle = `background: rgba(0, 230, 118, ${opacity.toFixed(2)});`;
+          borderStyle = `border: 1px solid rgba(0, 230, 118, ${(opacity + 0.1).toFixed(2)});`;
+          glowStyle = `box-shadow: 0 0 10px rgba(0, 230, 118, ${(opacity * 0.4).toFixed(2)});`;
+        }
+
+        const hrStr = String(hour).padStart(2, '0') + ":00";
+        const durFormatted = fmtDur(dur);
+        const tooltip = `Hour ${hrStr} - ${String(hour + 1).padStart(2, '0')}:00 | Activity: ${durFormatted} (${count} events)`;
+
+        html += `
+          <div class="heatmap-block" title="${tooltip}" style="${bgStyle} ${borderStyle} ${glowStyle} height: 42px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; transition: all 0.3s ease; cursor: pointer;"
+               onmouseover="this.style.transform='scale(1.08)'; this.style.zIndex='10';"
+               onmouseout="this.style.transform='scale(1.0)'; this.style.zIndex='1';">
+            <span style="font-family:'JetBrains Mono', monospace; font-size: 11px; font-weight: bold; color: ${dur > 0 ? '#10141d' : 'var(--dim)'};">${String(hour).padStart(2, '0')}</span>
+            ${dur > 0 ? `<span style="font-size: 7px; font-weight: bold; color: #10141d; margin-top:-2px;">${Math.round(dur / 60)}m</span>` : ''}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderBars(elId, totals, color = "#4af0c4") {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const max = sorted[0]?.[1] || 1;
+      el.innerHTML = sorted.map(([k, v]) => `<div class="bar-row">
+    <div class="bar-label">${k}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${(v / max * 100).toFixed(1)}%;background:${color}"></div></div>
+    <div class="bar-val">${fmtDur(v)}</div>
+    <div class="bar-pct">${(v / (Object.values(totals).reduce((a, b) => a + b, 0) || 1) * 100).toFixed(0)}%</div>
+  </div>`).join("");
+    }
+
+    function renderUsers() {
+      const tbody = document.getElementById("users-tbody");
+      if (!tbody || !allUsers.length) return;
+      tbody.innerHTML = allUsers.map((u, i) => `<tr>
+    <td style="color:var(--dim)">${i + 1}</td>
+    <td><b>${u.username}</b></td>
+    <td style="color:var(--dim)">${u.email}</td>
+    <td><span class="badge badge-${u.role}">${u.role}</span></td>
+    <td><span style="color:var(--dim)">${u.job_role}</span></td>
+    <td><span class="badge ${u.is_blocked ? 'badge-blocked' : (u.is_online ? 'badge-online' : 'badge-offline')}">${u.is_blocked ? 'Blocked' : (u.is_online ? 'Online' : 'Offline')}</span></td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-primary" onclick="openReportModal(${u.id},'${u.username}')">Report</button>
+      <button class="btn btn-sm ${u.is_blocked ? 'btn-accent' : 'btn-warn'}" onclick="toggleBlock(${u.id},${u.is_blocked})">
+        ${u.is_blocked ? 'Unblock' : 'Block'}
+      </button>
+      <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">Del</button>
+    </td>
+  </tr>`).join("");
+    }
+
+    function renderActivity() {
+      const tbody = document.getElementById("activity-tbody");
+      if (!tbody) return;
+      const q = (document.getElementById("act-search")?.value || "").toLowerCase();
+      const cat = document.getElementById("act-cat")?.value || "";
+      const uid = document.getElementById("act-user")?.value || "";
+
+      // Populate dropdowns once
+      const cats = [...new Set(allActivity.map(e => e.category))];
+      const catSel = document.getElementById("act-cat");
+      if (catSel && catSel.children.length <= 1)
+        cats.forEach(c => catSel.innerHTML += `<option value="${c}">${c}</option>`);
+      const uSel = document.getElementById("act-user");
+      if (uSel && uSel.children.length <= 1)
+        allUsers.forEach(u => uSel.innerHTML += `<option value="${u.id}">${u.username}</option>`);
+
+      const rows = allActivity.filter(e =>
+        (!q || e.app.toLowerCase().includes(q) || e.title.toLowerCase().includes(q)) &&
+        (!cat || e.category === cat) &&
+        (!uid || String(e.user_id) === uid)
+      ).slice(0, 150);
+
+      tbody.innerHTML = rows.map(e => {
+        const user = allUsers.find(u => u.id === e.user_id);
+        const ts = new Date(e.timestamp).toLocaleTimeString();
+        return `<tr>
+      <td class="time">${ts}</td>
+      <td><b style="color:var(--cyan)">${user?.username || e.user_id}</b></td>
+      <td><span class="badge badge-${(e.app || "").replace(".exe", "").toLowerCase()}">${e.app}</span></td>
+      <td><span class="badge badge-${(e.category || "other").toLowerCase()}">${e.category}</span></td>
+      <td style="color:var(--dim);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.title}">${e.title}</td>
+      <td style="color:var(--yellow)">${fmtDur(e.duration_sec)}</td>
+    </tr>`;
+      }).join("");
+    }
+
+    function renderFeed(newEvents) {
+      const feed = document.getElementById("live-feed");
+      if (!feed) return;
+      newEvents.forEach(e => {
+        const user = allUsers.find(u => u.id === e.user_id);
+        const div = document.createElement("div");
+        div.className = "live-row";
+        div.innerHTML = `<span class="live-dot"></span>
+      <b style="color:var(--cyan)">${user?.username || e.username || e.user_id}</b>
+      <span style="color:var(--dim)">→</span>
+      <span class="badge badge-${(e.category || "other").toLowerCase()}">${e.category}</span>
+      <span>${e.app}</span>
+      <span style="color:var(--dim);font-size:11px;margin-left:auto">${new Date(e.timestamp).toLocaleTimeString()}</span>`;
+        feed.prepend(div);
+        if (feed.children.length > 40) feed.lastChild.remove();
+      });
+    }
+
+    async function loadPermissions() {
+      const perms = await api("GET", "/api/admin/permissions");
+      document.getElementById("perm-tbody").innerHTML = perms.map(p => `<tr>
+    <td><b>${p.job_role}</b></td>
+    <td style="color:var(--green)">${p.allowed_cats.join(", ") || "—"}</td>
+    <td style="color:var(--red)">${p.blocked_apps.join(", ") || "—"}</td>
+    <td style="color:var(--orange)">${p.blocked_cats.join(", ") || "—"}</td>
+    <td><button class="btn btn-sm btn-accent" onclick="editPerm('${p.job_role}','${p.allowed_cats.join(",")}','${p.blocked_cats.join(",")}','${p.blocked_apps.join(",")}')">Edit</button></td>
+  </tr>`).join("");
+    }
+
+    async function loadBlocks() {
+      const blocks = await api("GET", "/api/admin/blocks");
+      document.getElementById("blocks-tbody").innerHTML = blocks.map(b => `<tr>
+    <td>${b.user_id ? (allUsers.find(u => u.id === b.user_id)?.username || b.user_id) : "<i style='color:var(--dim)'>All users</i>"}</td>
+    <td><span style="color:var(--red)">${b.app || "—"}</span></td>
+    <td><span style="color:var(--orange)">${b.category || "—"}</span></td>
+    <td style="color:var(--dim)">${b.reason || "—"}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="removeBlock(${b.id})">Remove</button></td>
+  </tr>`).join("");
+    }
+
+    // ── User dashboard ────────────────────────────────────────────────────────────
+    async function loadUserDash() {
+      const [stats, events] = await Promise.all([
+        api("GET", "/api/user/stats"),
+        api("GET", "/api/user/events?limit=500"),
+      ]);
+      allEvents = events;
+      const tm = stats.total_time_sec;
+      const TEAL = "#4af0c4", BLUE = "#3a7bd5", YELLOW = "#facc15", PURPLE = "#c084fc";
+      document.getElementById("dash-cards").innerHTML = [
+        ["Total Time", fmtDur(tm), "tracked today", TEAL],
+        ["Events", stats.total_events, "window switches", BLUE],
+        ["Work Time", fmtDur(stats.by_category["Work"] || 0), "productive", YELLOW],
+        ["Top App", Object.keys(stats.by_app)[0] || "—", "", PURPLE],
+      ].map(([l, v, s, c]) => `<div class="stat-card" style="border-color:${c}44">
+    <div class="stat-label" style="color:${c}">${l}</div>
+    <div class="stat-val" style="color:${c}">${v}</div>
+    <div class="stat-sub">${s}</div>
+  </div>`).join("");
+
+      renderBars("dash-cat-bars", stats.by_category, "#4af0c4");
+      renderBars("dash-app-bars", stats.by_app, "#3a7bd5");
+      renderMyActivity();
+    }
+
+    function renderMyActivity() {
+      const tbody = document.getElementById("my-activity-tbody");
+      if (!tbody) return;
+      const q = (document.getElementById("my-search")?.value || "").toLowerCase();
+      const cat = document.getElementById("my-cat")?.value || "";
+
+      const cats = [...new Set(allEvents.map(e => e.category))];
+      const catSel = document.getElementById("my-cat");
+      if (catSel && catSel.children.length <= 1)
+        cats.forEach(c => catSel.innerHTML += `<option value="${c}">${c}</option>`);
+
+      const rows = allEvents.filter(e =>
+        (!q || e.app.toLowerCase().includes(q) || e.title.toLowerCase().includes(q)) &&
+        (!cat || e.category === cat)
+      ).slice(0, 150);
+
+      tbody.innerHTML = rows.map(e => `<tr>
+    <td style="color:var(--dim)">${new Date(e.timestamp).toLocaleTimeString()}</td>
+    <td><span class="badge badge-${(e.app || "").replace(".exe", "").toLowerCase()}">${e.app}</span></td>
+    <td><span class="badge badge-${(e.category || "other").toLowerCase()}">${e.category}</span></td>
+    <td style="color:var(--dim);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.title}</td>
+    <td style="color:var(--yellow)">${fmtDur(e.duration_sec)}</td>
+  </tr>`).join("");
+    }
+
+    async function loadScreenshots() {
+      const events = allEvents.filter(e => e.screenshot);
+      const grid = document.getElementById("shots-grid");
+      const noShot = document.getElementById("no-shots");
+      if (!events.length) { noShot.style.display = "block"; grid.innerHTML = ""; return; }
+      noShot.style.display = "none";
+      grid.innerHTML = events.map(e => `<div class="shot-card">
+    <img src="/screenshots/${e.screenshot}" alt="${e.app}"
+         onerror="this.style.background='var(--surface2)';this.removeAttribute('src')">
+    <div class="shot-info">
+      <div class="shot-app">${e.app}</div>
+      <div class="shot-time">${new Date(e.timestamp).toLocaleTimeString()} — ${(e.title || "").substring(0, 35)}</div>
+    </div>
+  </div>`).join("");
+    }
+
+    // ── CRUD actions ──────────────────────────────────────────────────────────────
+    function showAddUser() { document.getElementById("modal-add-user").classList.add("show"); }
+
+    async function addUser() {
+      const errEl = document.getElementById("add-user-err");
+      const btn = document.getElementById("add-user-btn");
+      errEl.textContent = "";
+
+      const username = document.getElementById("nu-username").value.trim();
+      const email = document.getElementById("nu-email").value.trim();
+      const password = document.getElementById("nu-password").value;
+
+      // Client-side validation
+      if (!username) { errEl.textContent = "Username is required."; return; }
+      if (!email) { errEl.textContent = "Email is required."; return; }
+      if (!password) { errEl.textContent = "Password is required."; return; }
+      if (password.length < 4) { errEl.textContent = "Password must be at least 4 characters."; return; }
+
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+      try {
+        const user = await api("POST", "/api/admin/users", {
+          username, email, password,
+          role: document.getElementById("nu-role").value,
+          job_role: document.getElementById("nu-jobrole").value,
+        });
+        allUsers.push(user);
+        renderUsers();
+        // Clear fields
+        ["nu-username", "nu-email", "nu-password"].forEach(id => document.getElementById(id).value = "");
+        closeModal("modal-add-user");
+      } catch (e) {
+        // Show full error detail inside modal
+        const msg = e.error || e.message || JSON.stringify(e) || "Server error. Check backend console.";
+        errEl.textContent = msg;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create User";
+      }
+    }
+
+    async function toggleBlock(uid, isBlocked) {
+      const user = await api("PATCH", `/api/admin/users/${uid}`, { is_blocked: !isBlocked });
+      const idx = allUsers.findIndex(u => u.id === uid);
+      if (idx >= 0) allUsers[idx] = user;
+      renderUsers();
+    }
+
+    async function deleteUser(uid) {
+      if (!confirm("Delete this user?")) return;
+      await api("DELETE", `/api/admin/users/${uid}`);
+      allUsers = allUsers.filter(u => u.id !== uid);
+      renderUsers();
+    }
+
+    function showAddBlock() {
+      const sel = document.getElementById("bl-user");
+      sel.innerHTML = '<option value="">All Users</option>';
+      allUsers.forEach(u => sel.innerHTML += `<option value="${u.id}">${u.username}</option>`);
+      document.getElementById("modal-add-block").classList.add("show");
+    }
+
+    async function addBlock() {
+      await api("POST", "/api/admin/blocks", {
+        user_id: document.getElementById("bl-user").value || null,
+        app: document.getElementById("bl-app").value || null,
+        category: document.getElementById("bl-cat").value || null,
+        reason: document.getElementById("bl-reason").value,
+      });
+      closeModal("modal-add-block");
+      loadBlocks();
+    }
+
+    async function removeBlock(id) {
+      await api("DELETE", `/api/admin/blocks/${id}`);
+      loadBlocks();
+    }
+
+    function showEditPerm() { document.getElementById("modal-perm").classList.add("show"); }
+    function editPerm(role, allowedCats, blockedCats, blockedApps) {
+      document.getElementById("perm-role").value = role;
+      document.getElementById("perm-allowed-cats").value = allowedCats;
+      document.getElementById("perm-blocked-cats").value = blockedCats;
+      document.getElementById("perm-blocked-apps").value = blockedApps;
+      showEditPerm();
+    }
+
+    async function savePerm() {
+      await api("POST", "/api/admin/permissions", {
+        job_role: document.getElementById("perm-role").value,
+        allowed_cats: document.getElementById("perm-allowed-cats").value.split(",").map(s => s.trim()).filter(Boolean),
+        blocked_cats: document.getElementById("perm-blocked-cats").value.split(",").map(s => s.trim()).filter(Boolean),
+        blocked_apps: document.getElementById("perm-blocked-apps").value.split(",").map(s => s.trim()).filter(Boolean),
+      });
+      closeModal("modal-perm");
+      loadPermissions();
+    }
+
+    let currentReportUserId = null;
+    let currentReportUsername = "";
+    let currentReportData = "";
+    let currentReportStructured = null;
+    let reportPieChart = null;
+
+    function openReportModal(uid, username) {
+      currentReportUserId = uid;
+      currentReportUsername = username;
+      currentReportData = "";
+      currentReportStructured = null;
+
+      document.getElementById("report-title-desc").textContent = `Activity report for: ${username}`;
+
+      // Set default date to today's local date
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById("rep-date").value = today;
+
+      // Hide preview and downloads initially
+      document.getElementById("report-preview-container").style.display = "none";
+      document.getElementById("btn-download-pdf").style.display = "none";
+      document.getElementById("btn-download-json").style.display = "none";
+
+      document.getElementById("modal-report").classList.add("show");
+    }
+
+    async function generateReport() {
+      const dateVal = document.getElementById("rep-date").value;
+      if (!dateVal) {
+        alert("Please select a date first.");
+        return;
+      }
+
+      const generateBtn = document.querySelector("#modal-report .btn-accent");
+      const origText = generateBtn.textContent;
+      generateBtn.disabled = true;
+      generateBtn.textContent = "GENERATING...";
+
+      try {
+        const res = await api("GET", `/api/admin/users/${currentReportUserId}/report?date=${dateVal}`);
+        currentReportData = res.report;
+        currentReportStructured = res.structured_data;
+
+        // Populate classic paper visualizer elements
+        document.getElementById("rep-classic-name").textContent = currentReportStructured.user.username;
+        document.getElementById("rep-classic-role").textContent = currentReportStructured.user.job_role;
+        document.getElementById("rep-classic-date").textContent = currentReportStructured.date;
+        document.getElementById("rep-classic-total").textContent = currentReportStructured.activity_summary.total_time_str;
+
+        // Productivity score badge colors based on score
+        const score = currentReportStructured.productivity_score;
+        const scoreBadge = document.getElementById("rep-classic-score-badge");
+        scoreBadge.textContent = `${score}/100`;
+
+        if (score >= 80) {
+          scoreBadge.style.background = "#e2fbe8";
+          scoreBadge.style.color = "#15803d";
+          scoreBadge.style.border = "1px solid #bbf7d0";
+        } else if (score >= 50) {
+          scoreBadge.style.background = "#fef3c7";
+          scoreBadge.style.color = "#b45309";
+          scoreBadge.style.border = "1px solid #fde68a";
+        } else {
+          scoreBadge.style.background = "#fee2e2";
+          scoreBadge.style.color = "#b91c1c";
+          scoreBadge.style.border = "1px solid #fecaca";
+        }
+
+        document.getElementById("rep-classic-summary").textContent = currentReportStructured.behavior_summary;
+
+        // Top Apps Tbody
+        const tbody = document.getElementById("rep-classic-apps-tbody");
+        if (!currentReportStructured.top_apps || currentReportStructured.top_apps.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="2" style="padding: 6px 8px; color: #64748b; font-style: italic;">No applications tracked on this date.</td></tr>`;
+        } else {
+          tbody.innerHTML = currentReportStructured.top_apps.map(app => `
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 6px 8px; font-family: monospace; color:#0f172a;">${app.app}</td>
+              <td style="padding: 6px 8px; text-align: right; font-weight: bold; color: #0f172a; font-family: monospace;">${app.duration_str}</td>
+            </tr>
+          `).join("");
+        }
+
+        // Suspicious Flags
+        const flagsList = document.getElementById("rep-classic-flags-list");
+        if (!currentReportStructured.suspicious_flags || currentReportStructured.suspicious_flags.length === 0) {
+          flagsList.innerHTML = `<li style="color: #64748b; list-style-type: none; margin-left: -18px;">No anomalies detected.</li>`;
+        } else {
+          flagsList.innerHTML = currentReportStructured.suspicious_flags.map(f => `
+            <li style="margin-bottom: 4px;">${f}</li>
+          `).join("");
+        }
+
+        // Recommendations
+        const recsList = document.getElementById("rep-classic-recs-list");
+        if (!currentReportStructured.recommendations || currentReportStructured.recommendations.length === 0) {
+          recsList.innerHTML = `<li style="color: #64748b; list-style-type: none; margin-left: -18px;">No recommendations available.</li>`;
+        } else {
+          recsList.innerHTML = currentReportStructured.recommendations.map(r => `
+            <li style="margin-bottom: 4px; color: #334155;">${r}</li>
+          `).join("");
+        }
+
+        // Render the report Pie Chart using structured data
+        renderReportPieChart(currentReportStructured.activity_summary.categories);
+
+        document.getElementById("report-preview-container").style.display = "block";
+        document.getElementById("btn-download-pdf").style.display = "inline-block";
+        document.getElementById("btn-download-json").style.display = "inline-block";
+      } catch (e) {
+        console.error(e);
+        alert(e.error || e.message || "Failed to generate report.");
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = origText;
+      }
+    }
+
+    function renderReportPieChart(categories) {
+      const ctx = document.getElementById("report-pie-chart")?.getContext("2d");
+      if (!ctx) return;
+
+      if (reportPieChart) {
+        reportPieChart.destroy();
+      }
+
+      // Filter out zero-duration categories to make a clean classic pie chart
+      const activeCats = categories.filter(c => c.duration_sec > 0);
+
+      let labels = activeCats.map(c => c.category);
+      let data = activeCats.map(c => c.duration_sec);
+      let colors = activeCats.map(c => {
+        const map = {
+          "Work": "#0ea5e9",
+          "Browser": "#3b82f6",
+          "Entertainment": "#f97316",
+          "System": "#eab308",
+          "Other": "#64748b"
+        };
+        return map[c.category] || "#94a3b8";
+      });
+
+      if (activeCats.length === 0) {
+        labels = ["No Activity"];
+        data = [1];
+        colors = ["#cbd5e1"];
+      }
+
+      reportPieChart = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: colors,
+            borderWidth: 1,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: false,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: "#1e293b",
+              titleColor: "#ffffff",
+              bodyColor: "#f1f5f9",
+              callbacks: {
+                label: function (context) {
+                  if (activeCats.length === 0) return " No Computer Activity Logged";
+                  const cat = activeCats[context.dataIndex];
+                  return ` ${cat.category}: ${cat.duration_str} (${cat.percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function downloadClassicPDF() {
+      const element = document.getElementById("report-classic-paper");
+      if (!element) return;
+
+      const dateVal = document.getElementById("rep-date").value;
+      const filename = `behavior_report_${currentReportUsername}_${dateVal}.pdf`;
+
+      // We temporarily adjust scroll properties of the container before conversion
+      const originalMaxHeight = element.style.maxHeight;
+      const originalOverflowY = element.style.overflowY;
+      const originalBoxShadow = element.style.boxShadow;
+
+      element.style.maxHeight = "none";
+      element.style.overflowY = "visible";
+      element.style.boxShadow = "none";
+
+      const opt = {
+        margin: [12, 12, 12, 12],
+        filename: filename,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "letter", orientation: "portrait" }
+      };
+
+      html2pdf().from(element).set(opt).save().then(() => {
+        // Restore styling variables back to their originals after generation completes
+        element.style.maxHeight = originalMaxHeight;
+        element.style.overflowY = originalOverflowY;
+        element.style.boxShadow = originalBoxShadow;
+      });
+    }
+
+    function downloadRawJSON() {
+      if (!currentReportStructured) return;
+      const dateVal = document.getElementById("rep-date").value;
+      const filename = `behavior_report_${currentReportUsername}_${dateVal}.json`;
+
+      const blob = new Blob([JSON.stringify(currentReportStructured, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ── SIEM & Threat Console ────────────────────────────────────────────────────
+    let allThreats = [];
+
+    async function loadSiemAndThreats() {
+      try {
+        const [threats, config] = await Promise.all([
+          api("GET", "/api/admin/threats"),
+          api("GET", "/api/admin/siem/config")
+        ]);
+
+        allThreats = threats;
+
+        document.getElementById("siem-webhook").value = config.webhook_url;
+        document.getElementById("siem-format").value = config.syslog_format;
+        document.getElementById("siem-active").checked = config.is_active;
+
+        renderThreats();
+      } catch (e) {
+        console.error("Failed to load SIEM & Threat configuration:", e);
+      }
+    }
+
+    function renderThreats() {
+      const tbody = document.getElementById("threats-tbody");
+      if (!tbody) return;
+
+      const activeCountEl = document.getElementById("threats-active-count");
+      const medCountEl = document.getElementById("threats-med-count");
+
+      const unresolved = allThreats.filter(t => !t.resolved);
+      if (activeCountEl) activeCountEl.textContent = unresolved.length;
+      if (medCountEl) medCountEl.textContent = unresolved.filter(t => t.severity === "MEDIUM").length;
+
+      if (allThreats.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--dim); padding:20px;">Scanning for threats... No anomalies detected.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allThreats.map(t => {
+        const ts = new Date(t.timestamp).toLocaleTimeString() + " " + new Date(t.timestamp).toLocaleDateString();
+        const severityBadge = t.severity === "HIGH" ? "badge-threat-high" : (t.severity === "MEDIUM" ? "badge-threat-medium" : "badge-threat-low");
+
+        return `<tr>
+      <td><span class="badge ${severityBadge}">${t.severity}</span></td>
+      <td style="color:var(--dim)">${ts}</td>
+      <td><b style="color:var(--cyan)">${t.username}</b></td>
+      <td><b style="color:var(--orange)">${t.threat_type}</b></td>
+      <td style="max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${t.description}">${t.description}</td>
+      <td>
+        ${t.resolved ? `<span style="color:var(--green)">✓ Resolved</span>` :
+            `<button class="btn btn-sm btn-accent" onclick="resolveThreat(${t.id})">Resolve</button>`}
+      </td>
+    </tr>`;
+      }).join("");
+    }
+
+    async function resolveThreat(tid) {
+      try {
+        const updated = await api("PATCH", `/api/admin/threats/${tid}/resolve`);
+        const idx = allThreats.findIndex(t => t.id === tid);
+        if (idx >= 0) allThreats[idx] = updated;
+        renderThreats();
+      } catch (e) {
+        alert("Failed to resolve threat: " + (e.error || e.message));
+      }
+    }
+
+    async function saveSiemConfig() {
+      const webhook = document.getElementById("siem-webhook").value.trim();
+      const format = document.getElementById("siem-format").value;
+      const active = document.getElementById("siem-active").checked;
+
+      try {
+        await api("POST", "/api/admin/siem/config", {
+          webhook_url: webhook,
+          syslog_format: format,
+          is_active: active
+        });
+        alert("SIEM configuration successfully updated and active!");
+      } catch (e) {
+        alert("Failed to save SIEM config: " + (e.error || e.message));
+      }
+    }
+
+    async function exportSiemLogs(format) {
+      try {
+        const response = await fetch(`${API}/api/admin/siem/export?format=${format}`, {
+          headers: {
+            "Authorization": "Bearer " + TOKEN
+          }
+        });
+        if (!response.ok) throw new Error("Failed to export SIEM logs");
+
+        const text = await response.text();
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `siem_security_audit_${format.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert("SIEM Log Export failed: " + e.message);
+      }
+    }
+
+    // ── Synthesized Sci-Fi Alarm Alert Sound ──
+    function playAlertSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.35);
+
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {
+        console.error("Web Audio playback failed:", e);
+      }
+    }
+
+    function triggerRealTimeThreatAlarm(alert) {
+      const banner = document.getElementById("threat-alarm-banner");
+      const desc = document.getElementById("threat-alarm-desc");
+
+      if (banner && desc) {
+        desc.textContent = `${alert.username} (${alert.severity}): ${alert.threat_type} - ${alert.description}`;
+        banner.style.display = "flex";
+
+        playAlertSound();
+
+        setTimeout(() => {
+          banner.style.display = "none";
+        }, 6000);
+      }
+
+      // Real-time update live logs page if open
+      allThreats.unshift(alert);
+      renderThreats();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+    // ── Socket.IO real-time ───────────────────────────────────────────────────────
+    function connectSocket() {
+      socket = io();
+      socket.emit("join_admin");
+      socket.on("new_event", e => {
+        allActivity.unshift(e);
+        renderFeed([e]);
+        if (document.getElementById("page-overview").classList.contains("active")) {
+          initOverviewCharts();
+          renderActivityHeatmap();
+        }
+      });
+      socket.on("user_updated", u => {
+        const idx = allUsers.findIndex(x => x.id === u.id);
+        if (idx >= 0) allUsers[idx] = u; else allUsers.push(u);
+        renderUsers();
+      });
+      socket.on("new_alert", alert => {
+        triggerRealTimeThreatAlarm(alert);
+      });
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────────
+    function fmtDur(s) { return s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${(+s).toFixed(1)}s`; }
+
+    // Auto-login from stored token
+    window.onload = async () => {
+      const t = localStorage.getItem("token");
+      if (t) {
+        TOKEN = t;
+        try { ME = await api("GET", "/api/auth/me"); startApp(); }
+        catch { localStorage.removeItem("token"); }
+      }
+    };
+  </script>
+</body>
+
+</html>
